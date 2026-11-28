@@ -2,13 +2,19 @@ import { useEffect, useState } from "react";
 import { obtenirCompte, obtenirSolde } from "../../api/comptes.js";
 import { BadgeTypeCompte } from "../../components/Badges.jsx";
 import { Bouton, BoutonChargement } from "../../components/Bouton.jsx";
-import { IconeActualiser, IconeChevronDroite, IconeComptes } from "../../components/Icons.jsx";
+import { IconeActualiser, IconeChevronDroite, IconeComptes, IconeDocumentPdf } from "../../components/Icons.jsx";
 import Message from "../../components/Message.jsx";
 import { decouvertAutorise, soldeDisponibleRetrait } from "../../utils/comptes.js";
 import { formaterMontant } from "../../utils/montants.js";
 
 // Détail d'un compte : numéro, type, titulaire, solde actuel, découvert et solde disponible au retrait.
-export default function CompteDetail({ compteId, clients, onSoldeActualise, onVoirHistorique }) {
+export default function CompteDetail({
+  compteId,
+  clients,
+  onSoldeActualise,
+  onVoirHistorique,
+  onTelechargerReleve,
+}) {
   const [compte, setCompte] = useState(null);
   const [solde, setSolde] = useState("");
   const [chargement, setChargement] = useState(true);
@@ -104,6 +110,12 @@ export default function CompteDetail({ compteId, clients, onSoldeActualise, onVo
           {!actualisation && <IconeActualiser size={15} />}
           {actualisation ? "Actualisation…" : "Actualiser le solde"}
         </BoutonChargement>
+        {onTelechargerReleve && (
+          <Bouton variant="outline" onClick={() => onTelechargerReleve(compte.id)}>
+            <IconeDocumentPdf size={15} />
+            Relevé PDF
+          </Bouton>
+        )}
         {onVoirHistorique && (
           <Bouton onClick={() => onVoirHistorique(compte.id)}>
             Historique

@@ -4,6 +4,8 @@ Ces fonctions ne connaissent pas l'API : elles reçoivent des valeurs simples
 et renvoient des objets du domaine. Les schémas Pydantic restent dans la couche API.
 """
 
+from datetime import date
+
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
@@ -11,11 +13,29 @@ from app.core.exceptions import ClientIntrouvableError
 from app.models.domain import Client
 from app.services.operations import dans_transaction
 
-CHAMPS_MODIFIABLES = frozenset({"nom", "prenom"})
+CHAMPS_MODIFIABLES = frozenset(
+    {"nom", "prenom", "email", "telephone", "adresse", "date_naissance"}
+)
 
 
-def creerClient(session: Session, nom: str, prenom: str) -> Client:
-    client = Client(nom=nom, prenom=prenom)
+def creerClient(
+    session: Session,
+    nom: str,
+    prenom: str,
+    *,
+    email: str | None = None,
+    telephone: str | None = None,
+    adresse: str | None = None,
+    date_naissance: date | None = None,
+) -> Client:
+    client = Client(
+        nom=nom,
+        prenom=prenom,
+        email=email,
+        telephone=telephone,
+        adresse=adresse,
+        date_naissance=date_naissance,
+    )
 
     def operation() -> Client:
         session.add(client)

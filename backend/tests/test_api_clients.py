@@ -1,4 +1,6 @@
+from datetime import datetime, timedelta
 from decimal import Decimal
+from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi.testclient import TestClient
@@ -160,3 +162,69 @@ def test_modifier_refuse_de_changer_l_identifiant(api):
 def test_modifier_client_inconnu_renvoie_404(api):
     reponse = api.patch(f"{BASE}/999", json={"nom": "X"})
     assert reponse.status_code == 404
+
+
+# --- Champs optionnels ---
+
+def test_creer_et_lire_client_avec_champs_optionnels(api):
+    reponse = api.post(
+        BASE,
+        json={
+            "nom": "Kaci",
+            "prenom": "Sara",
+            "email": "sara.kaci@example.dz",
+            "telephone": "0550 11 22 33",
+            "adresse": "Alger Centre",
+            "date_naissance": "1998-06-15",
+        },
+    )
+    assert reponse.status_code == 201, reponse.text
+    cree = reponse.json()
+    assert cree["email"] == "sara.kaci@example.dz"
+    assert cree["telephone"] == "0550 11 22 33"
+    assert cree["adresse"] == "Alger Centre"
+    assert cree["date_naissance"] == "1998-06-15"
+
+    detail = api.get(f"{BASE}/{cree['id']}").json()
+    assert detail["email"] == "sara.kaci@example.dz"
+    assert detail["date_naissance"] == "1998-06-15"
+
+
+def test_creer_client_sans_champs_optionnels_renvoie_none(api):
+    client = creer(api, "Benali", "Yacine")
+    assert client["email"] is None
+    assert client["telephone"] is None
+    assert client["adresse"] is None
+    assert client["date_naissance"] is None
+
+
+def test_creer_client_refuse_email_telephone_ou_date_naissance_invalides(api):
+    demain = (datetime.now(ZoneInfo("Africa/Algiers")).date() + timedelta(days=1)).isoformat()
+    assert api.post(BASE, json={"nom": "A", "prenom": "B", "email": "faux"}).status_code == 422
+    assert api.post(BASE, json={"nom": "A", "prenom": "B", "telephone": "12"}).status_code == 422
+    assert api.post(BASE, json={"nom": "A", "prenom": "B", "date_naissance": demain}).status_code == 422
+
+
+def test_modifier_et_effacer_champs_optionnels(api):
+    cree = api.post(
+        BASE,
+        json={
+            "nom": "Kaci",
+            "prenom": "Sara",
+            "email": "sara@example.dz",
+            "telephone": "+213 550 11 22 33",
+            "adresse": "Oran",
+            "date_naissance": "1998-06-15",
+        },
+    ).json()
+
+    maj = api.patch(
+        f"{BASE}/{cree['id']}",
+        json={"email": None, "telephone": "", "adresse": "Constantine"},
+    )
+    assert maj.status_code == 200, maj.text
+    corps = maj.json()
+    assert corps["email"] is None
+    assert corps["telephone"] is None
+    assert corps["adresse"] == "Constantine"
+    assert corps["date_naissance"] == "1998-06-15"

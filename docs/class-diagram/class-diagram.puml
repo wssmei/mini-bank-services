@@ -1,0 +1,151 @@
+@startuml
+
+title MiniBankServices — Diagramme de classes du domaine (POO)
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam linetype polyline
+skinparam dpi 150
+skinparam nodesep 95
+skinparam ranksep 68
+skinparam padding 4
+skinparam defaultFontName "SansSerif"
+skinparam defaultFontSize 12
+skinparam classAttributeIconSize 0
+
+skinparam packageStyle rectangle
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor #CBD5E1
+  FontColor #173B63
+  FontStyle bold
+  FontSize 13
+}
+
+skinparam class {
+  BackgroundColor #F8FAFC
+  BorderColor #173B63
+  HeaderBackgroundColor #EEF3F8
+  FontColor #1E293B
+  AttributeFontColor #1E293B
+  StereotypeFontColor #2563A6
+}
+
+skinparam arrow {
+  Color #334155
+  FontColor #334155
+  FontSize 11
+}
+
+skinparam note {
+  BackgroundColor #F8FAFC
+  BorderColor #CBD5E1
+  FontColor #334155
+  FontSize 11
+}
+
+package "Modèle du domaine bancaire" as domaine {
+
+  class Client <<entité>> {
+    + id : int
+    + nom : str
+    + prenom : str
+    + email : str | None
+    + telephone : str | None
+    + adresse : str | None
+    + date_naissance : date | None
+  }
+
+  class CompteBancaire <<entité>> #F4F8FD;line:2563A6 {
+    + id : int
+    + numero : str
+    + solde : Decimal = 0.00
+    + type_compte : str
+    + client_id : int
+    --
+    + __init__(**kwargs)
+    + peut_retirer(montant: Decimal) : bool
+    + retirer(montant: Decimal) : None
+    + deposer(montant: Decimal) : None
+  }
+
+  class CompteCourant #F4F8FD;line:2563A6 {
+    + {static} DECOUVERT_MAX : Decimal = 5000.00
+    --
+    + peut_retirer(montant: Decimal) : bool
+  }
+
+  class CompteEpargne #F4F8FD;line:2563A6 {
+    + {static} PLAFOND_RETRAIT : Decimal = 100000.00
+    --
+    + peut_retirer(montant: Decimal) : bool
+  }
+
+  class Transaction <<entité>> {
+    + id : int
+    + compte_id : int
+    + type_operation : TypeOperation
+    + montant : Decimal
+    + solde_apres : Decimal
+    + date_operation : datetime
+  }
+
+  enum TypeOperation <<énumération>> #FFFBEB;line:B45309 {
+    DEPOT = "DEPOT"
+    RETRAIT = "RETRAIT"
+    VIREMENT_DEBIT = "VIREMENT_DEBIT"
+    VIREMENT_CREDIT = "VIREMENT_CREDIT"
+  }
+}
+
+package "Façade de service" as service {
+  class Banque <<façade>> #F0FDFA;line:0F766E {
+    - _session : Session
+    + nom : str = "BankServices"
+    --
+    + __init__(session: Session, nom: str = "BankServices") : None
+    + deposer(compte_id: int, montant: Decimal | str) : Transaction
+    + retirer(compte_id: int, montant: Decimal | str) : Transaction
+    + virer(source_id: int, destination_id: int, montant: Decimal | str) : tuple[Transaction, Transaction]
+  }
+}
+
+' Associations entre entités du domaine (clés étrangères NOT NULL, sans suppression en cascade)
+Client "1" -- "0..*" CompteBancaire : "  possède  "
+CompteBancaire "1" -- "0..*" Transaction : "  enregistre  "
+
+' Spécialisation / Héritage polymorphique
+CompteBancaire <|-- CompteCourant
+CompteBancaire <|-- CompteEpargne
+
+' Dépendance vers l'énumération
+Transaction ..> TypeOperation : "  «type»"
+
+' Dépendances de la façade Banque vers les entités manipulées via la session SQL
+Banque ..> CompteBancaire : "  «manipule»"
+Banque ..> Transaction : "  «crée / retourne»"
+
+' Contrainte de mise en page horizontale propre sur la rangée principale
+Client -[hidden]right- CompteBancaire
+CompteBancaire -[hidden]right- Transaction
+CompteCourant -[hidden]right- CompteEpargne
+
+note bottom of CompteCourant
+  Polymorphisme : autorise un retrait
+  tant que solde - montant >= -DECOUVERT_MAX
+end note
+
+note bottom of CompteEpargne
+  Polymorphisme : sans découvert et
+  retrait <= PLAFOND_RETRAIT
+end note
+
+note right of Banque
+  Point d'entrée unique des opérations
+  financières atomiques (via _session).
+  Un virement produit deux lignes
+  Transaction (débit et crédit).
+end note
+
+@enduml

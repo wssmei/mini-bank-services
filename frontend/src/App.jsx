@@ -47,7 +47,12 @@ export default function App() {
         <ComptesPage
           ouvrirCreationInitiale={Boolean(navigationContexte?.ouvrirCreation)}
           onDonneesModifiees={signalerModification}
-          onVoirHistorique={(compteId) => naviguer("consultation", { compteId: String(compteId) })}
+          onVoirHistorique={(compteId) =>
+            naviguer("consultation", { compteId: String(compteId), onglet: "historique" })
+          }
+          onTelechargerReleve={(compteId) =>
+            naviguer("consultation", { compteId: String(compteId), onglet: "releve" })
+          }
         />
       )}
       {moduleActif === "operations" && (
@@ -57,7 +62,10 @@ export default function App() {
         />
       )}
       {moduleActif === "consultation" && (
-        <ConsultationPage compteInitialId={navigationContexte?.compteId ?? ""} />
+        <ConsultationPage
+          compteInitialId={navigationContexte?.compteId ?? ""}
+          ongletInitial={navigationContexte?.onglet ?? "historique"}
+        />
       )}
     </AppLayout>
   );

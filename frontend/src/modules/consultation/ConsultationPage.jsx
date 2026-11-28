@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { listerClientsEtComptes } from "../../api/comptes.js";
-import { IconeComptes, IconeHistorique, IconeStatistiques } from "../../components/Icons.jsx";
+import { IconeComptes, IconeDocumentPdf, IconeHistorique, IconeStatistiques } from "../../components/Icons.jsx";
 import Message from "../../components/Message.jsx";
 import { EtatVide, PageIntro } from "../../components/UiPrimitives.jsx";
 import { nomDuTitulaire } from "../../utils/comptes.js";
 import { libelleTypeCompte } from "../../utils/libelles.js";
 import { formaterMontant } from "../../utils/montants.js";
 import HistoriqueCompte from "./HistoriqueCompte.jsx";
+import ReleveCompte from "./ReleveCompte.jsx";
 import StatistiquesCompte from "./StatistiquesCompte.jsx";
 import StatistiquesGlobales from "./StatistiquesGlobales.jsx";
 
@@ -14,20 +15,26 @@ const ONGLETS = [
   { id: "historique", libelle: "Historique d'un compte", icone: IconeHistorique },
   { id: "globales", libelle: "Statistiques globales", icone: IconeStatistiques },
   { id: "compte", libelle: "Statistiques d'un compte", icone: IconeComptes },
+  { id: "releve", libelle: "Relevé de compte PDF", icone: IconeDocumentPdf },
 ];
 
-// Module « Consultation et statistiques » : trois vues, historique et deux types de statistiques.
-export default function ConsultationPage({ compteInitialId = "" }) {
+// Module « Consultation et statistiques » : historique, statistiques et relevé de compte PDF.
+export default function ConsultationPage({
+  compteInitialId = "",
+  ongletInitial = "historique",
+}) {
   const [donnees, setDonnees] = useState({ clients: [], comptes: [] });
   const [chargement, setChargement] = useState(true);
   const [erreurListe, setErreurListe] = useState("");
-  const [onglet, setOnglet] = useState("historique");
+  const [onglet, setOnglet] = useState(ongletInitial || "historique");
 
   useEffect(() => {
-    if (compteInitialId) {
+    if (ongletInitial) {
+      setOnglet(ongletInitial);
+    } else if (compteInitialId) {
       setOnglet("historique");
     }
-  }, [compteInitialId]);
+  }, [compteInitialId, ongletInitial]);
 
   useEffect(() => {
     let actif = true;
@@ -118,11 +125,21 @@ export default function ConsultationPage({ compteInitialId = "" }) {
           />
         )}
 
-        {onglet === "globales" && <StatistiquesGlobales comptes={comptes} />}
+        {onglet === "globales" && <StatistiquesGlobales />}
 
         {onglet === "compte" && !chargement && comptes.length > 0 && (
           <StatistiquesCompte
             key={compteInitialId || "stats-compte"}
+            options={options}
+            comptes={comptes}
+            clients={clients}
+            compteInitialId={compteInitialId}
+          />
+        )}
+
+        {onglet === "releve" && !chargement && comptes.length > 0 && (
+          <ReleveCompte
+            key={compteInitialId || "releve-compte"}
             options={options}
             comptes={comptes}
             clients={clients}

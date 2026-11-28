@@ -7,9 +7,21 @@ export function listerClients(q = "") {
   return requete(`/clients${parametres}`);
 }
 
-// Création. Le corps ne contient que nom et prenom : le backend refuse tout autre champ.
-export function creerClient({ nom, prenom }) {
-  return requete("/clients", { methode: "POST", corps: { nom, prenom } });
+// Création. Les coordonnées personnelles (email, téléphone, adresse, date_naissance) sont facultatives.
+export function creerClient({
+  nom,
+  prenom,
+  email = null,
+  telephone = null,
+  adresse = null,
+  date_naissance = null,
+}) {
+  const corps = { nom, prenom };
+  if (email) corps.email = email;
+  if (telephone) corps.telephone = telephone;
+  if (adresse) corps.adresse = adresse;
+  if (date_naissance) corps.date_naissance = date_naissance;
+  return requete("/clients", { methode: "POST", corps });
 }
 
 // Fiche d'un client : identité et liste de ses comptes.

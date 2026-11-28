@@ -14,7 +14,15 @@ DbSession = Annotated[Session, Depends(get_db)]
 
 @router.post("", response_model=ClientRead, status_code=status.HTTP_201_CREATED)
 def creer_client(donnees: ClientCreate, db: DbSession):
-    return service.creerClient(db, donnees.nom, donnees.prenom)
+    return service.creerClient(
+        db,
+        donnees.nom,
+        donnees.prenom,
+        email=donnees.email,
+        telephone=donnees.telephone,
+        adresse=donnees.adresse,
+        date_naissance=donnees.date_naissance,
+    )
 
 
 @router.get("", response_model=list[ClientRead])

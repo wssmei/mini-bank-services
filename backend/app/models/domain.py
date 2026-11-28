@@ -1,8 +1,8 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from enum import StrEnum
 
-from sqlalchemy import DateTime, ForeignKey, Numeric, String
+from sqlalchemy import Date, DateTime, ForeignKey, Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.exceptions import FondsInsuffisantsError
@@ -22,6 +22,10 @@ class Client(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     nom: Mapped[str] = mapped_column(String(100))
     prenom: Mapped[str] = mapped_column(String(100))
+    email: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    telephone: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    adresse: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    date_naissance: Mapped[date | None] = mapped_column(Date, nullable=True)
 
     comptes: Mapped[list["CompteBancaire"]] = relationship(back_populates="client")
 

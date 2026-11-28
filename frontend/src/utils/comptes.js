@@ -33,6 +33,20 @@ export function soldeDisponibleRetrait(compte) {
   return disponible > 0n ? depuisCentimes(disponible) : "0.00";
 }
 
+// Solde attendu après un dépôt ou un retrait, calculé en centimes (BigInt, sans flottant).
+export function calculerSoldeAttendu({ soldeActuel, typeOperation, montant }) {
+  if (soldeActuel === undefined || soldeActuel === null || !montant) return null;
+  const soldeCents = versCentimes(soldeActuel);
+  const montantCents = versCentimes(montant);
+  if (typeOperation === "depot" || typeOperation === "DEPOT" || typeOperation === "VIREMENT_CREDIT") {
+    return depuisCentimes(soldeCents + montantCents);
+  }
+  if (typeOperation === "retrait" || typeOperation === "RETRAIT" || typeOperation === "VIREMENT_DEBIT") {
+    return depuisCentimes(soldeCents - montantCents);
+  }
+  return null;
+}
+
 // Nom du titulaire d'un compte, retrouvé dans la liste des clients chargée par la page.
 export function nomDuTitulaire(clientId, clients) {
   const client = clients.find((c) => c.id === clientId);

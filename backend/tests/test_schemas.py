@@ -1,6 +1,7 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from types import SimpleNamespace
+from zoneinfo import ZoneInfo
 
 import pytest
 from pydantic import ValidationError
@@ -56,6 +57,66 @@ def test_client_detail_inclut_les_comptes():
     fiche = ClientDetail.model_validate(objet)
     assert len(fiche.comptes) == 1
     assert fiche.comptes[0].solde == Decimal("50000.00")
+
+
+def test_client_create_accepte_et_nettoie_les_champs_optionnels():
+    client = ClientCreate(
+        nom="Benali",
+        prenom="Yacine",
+        email="  yacine@example.com ",
+        telephone=" +213 550 12 34 56 ",
+        adresse=" 12 Rue Didouche Mourad, Alger ",
+        date_naissance="1995-04-12",
+    )
+    assert client.email == "yacine@example.com"
+    assert client.telephone == "+213 550 12 34 56"
+    assert client.adresse == "12 Rue Didouche Mourad, Alger"
+    assert client.date_naissance == date(1995, 4, 12)
+
+
+def test_client_create_convertit_chaines_vides_en_none():
+    client = ClientCreate(
+        nom="Benali",
+        prenom="Yacine",
+        email="   ",
+        telephone="",
+        adresse=" ",
+        date_naissance="",
+    )
+    assert (client.email, client.telephone, client.adresse, client.date_naissance) == (
+        None,
+        None,
+        None,
+        None,
+    )
+
+
+@pytest.mark.parametrize("email", ["invalide", "a@b", "@example.com"])
+def test_client_create_refuse_email_invalide(email):
+    with pytest.raises(ValidationError):
+        ClientCreate(nom="Benali", prenom="Yacine", email=email)
+
+
+@pytest.mark.parametrize("telephone", ["abc", "123", "+-----", "0550@1234"])
+def test_client_create_refuse_telephone_invalide(telephone):
+    with pytest.raises(ValidationError):
+        ClientCreate(nom="Benali", prenom="Yacine", telephone=telephone)
+
+
+def test_client_create_refuse_date_naissance_future_ou_datetime():
+    demain = datetime.now(ZoneInfo("Africa/Algiers")).date() + timedelta(days=1)
+    with pytest.raises(ValidationError):
+        ClientCreate(nom="Benali", prenom="Yacine", date_naissance=demain)
+    with pytest.raises(ValidationError):
+        ClientCreate(nom="Benali", prenom="Yacine", date_naissance="1995-04-12T10:30:00")
+
+
+def test_client_update_permet_d_effacer_un_champ_optionnel():
+    modif = ClientUpdate(email=None, telephone="", adresse=None, date_naissance=None)
+    assert modif.email is None
+    assert modif.telephone is None
+    assert modif.adresse is None
+    assert modif.date_naissance is None
 
 
 # --- Comptes ---

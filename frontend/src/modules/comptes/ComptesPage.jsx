@@ -14,6 +14,7 @@ export default function ComptesPage({
   ouvrirCreationInitiale = false,
   onDonneesModifiees,
   onVoirHistorique,
+  onTelechargerReleve,
 }) {
   const [donnees, setDonnees] = useState({ clients: [], comptes: [] });
   const [chargement, setChargement] = useState(true);
@@ -208,6 +209,14 @@ export default function ComptesPage({
                 ? (id) => {
                     fermerModale();
                     onVoirHistorique(id);
+                  }
+                : undefined
+            }
+            onTelechargerReleve={
+              onTelechargerReleve
+                ? (id) => {
+                    fermerModale();
+                    onTelechargerReleve(id);
                   }
                 : undefined
             }

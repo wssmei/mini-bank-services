@@ -79,3 +79,49 @@ export async function requete(chemin, { methode = "GET", corps } = {}) {
   }
   return donnees;
 }
+
+function extraireNomFichier(enteteDisposition, nomParDefaut) {
+  if (!enteteDisposition) return nomParDefaut;
+  const match = /filename="?([^";]+)"?/i.exec(enteteDisposition);
+  return match?.[1]?.trim() || nomParDefaut;
+}
+
+// Télécharge une réponse binaire (PDF) et lève ErreurApi avec le message JSON si le serveur renvoie une erreur.
+export async function requeteBlob(chemin, nomParDefaut = "document.pdf") {
+  let reponse;
+  try {
+    reponse = await fetch(`${API_URL}${chemin}`);
+  } catch {
+    throw new ErreurApi(
+      `Le serveur ne répond pas (${API_URL}). Vérifiez que le backend est démarré et consultez son terminal.`,
+      0,
+    );
+  }
+
+  if (!reponse.ok) {
+    const donnees = await reponse.json().catch(() => null);
+    const message =
+      reponse.status >= 500
+        ? "Erreur interne du serveur. Consultez le terminal du backend."
+        : messageDepuisDetail(donnees?.detail);
+    throw new ErreurApi(message, reponse.status);
+  }
+
+  const blob = await reponse.blob();
+  const nomFichier = extraireNomFichier(
+    reponse.headers.get("content-disposition"),
+    nomParDefaut,
+  );
+  return { blob, nomFichier };
+}
+
+export function declencherTelechargement(blob, nomFichier) {
+  const url = URL.createObjectURL(blob);
+  const lien = document.createElement("a");
+  lien.href = url;
+  lien.download = nomFichier;
+  document.body.appendChild(lien);
+  lien.click();
+  lien.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

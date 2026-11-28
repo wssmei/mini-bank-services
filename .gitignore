@@ -239,3 +239,14 @@ dist/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Local backups and temporary files
+backups/
+*.tmp
+*.bak
+
+# Generated PDF preview images
+rapport_page-*.png
+
+# Extra report copies
+/rapport_final*

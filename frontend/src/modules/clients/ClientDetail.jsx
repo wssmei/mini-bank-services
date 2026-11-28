@@ -1,23 +1,61 @@
 import { useEffect, useState } from "react";
 import { modifierClient, obtenirClient } from "../../api/clients.js";
+import { telechargerFicheClientPdf } from "../../api/rapports.js";
 import { AvatarClient, BadgeTypeCompte } from "../../components/Badges.jsx";
 import { Bouton, BoutonChargement } from "../../components/Bouton.jsx";
 import Champ from "../../components/Champ.jsx";
-import { IconeModifier } from "../../components/Icons.jsx";
+import { IconeModifier, IconeTelecharger } from "../../components/Icons.jsx";
 import Message from "../../components/Message.jsx";
 import { formaterMontant } from "../../utils/montants.js";
-import { LONGUEUR_MAX_TEXTE, changementsDepuis, validerTexte } from "../../utils/validation.js";
+import {
+  LONGUEUR_MAX_ADRESSE,
+  LONGUEUR_MAX_EMAIL,
+  LONGUEUR_MAX_TELEPHONE,
+  LONGUEUR_MAX_TEXTE,
+  aujourdHuiAlgerIso,
+  changementsDepuis,
+  validerAdresseOptionnelle,
+  validerDateNaissanceOptionnelle,
+  validerEmailOptionnel,
+  validerTelephoneOptionnel,
+  validerTexte,
+} from "../../utils/validation.js";
 
-// Fiche d'un client : identité, comptes rattachés, et modification. Le parent le remonte pour chaque client (key).
+function formaterDateNaissance(dateIso) {
+  if (!dateIso) return "";
+  const [annee, mois, jour] = String(dateIso).split("-");
+  return annee && mois && jour ? `${jour}/${mois}/${annee}` : dateIso;
+}
+
+function saisieDepuisClient(client) {
+  return {
+    nom: client.nom ?? "",
+    prenom: client.prenom ?? "",
+    email: client.email ?? "",
+    telephone: client.telephone ?? "",
+    adresse: client.adresse ?? "",
+    date_naissance: client.date_naissance ?? "",
+  };
+}
+
+// Fiche d'un client : identité, coordonnées facultatives, comptes rattachés, modification et export PDF.
 export default function ClientDetail({ clientId, editionInitiale = false, onModifie }) {
   const [client, setClient] = useState(null);
   const [chargement, setChargement] = useState(true);
   const [erreurChargement, setErreurChargement] = useState("");
 
   const [enEdition, setEnEdition] = useState(false);
-  const [saisie, setSaisie] = useState({ nom: "", prenom: "" });
+  const [saisie, setSaisie] = useState({
+    nom: "",
+    prenom: "",
+    email: "",
+    telephone: "",
+    adresse: "",
+    date_naissance: "",
+  });
   const [erreurs, setErreurs] = useState({});
   const [envoi, setEnvoi] = useState(false);
+  const [exportPdf, setExportPdf] = useState(false);
   const [message, setMessage] = useState({ type: "", texte: "" });
 
   useEffect(() => {
@@ -27,7 +65,7 @@ export default function ClientDetail({ clientId, editionInitiale = false, onModi
         if (actif) {
           setClient(donnees);
           if (editionInitiale) {
-            setSaisie({ nom: donnees.nom, prenom: donnees.prenom });
+            setSaisie(saisieDepuisClient(donnees));
             setEnEdition(true);
           }
         }
@@ -44,7 +82,7 @@ export default function ClientDetail({ clientId, editionInitiale = false, onModi
   }, [clientId, editionInitiale]);
 
   function commencerEdition() {
-    setSaisie({ nom: client.nom, prenom: client.prenom });
+    setSaisie(saisieDepuisClient(client));
     setErreurs({});
     setMessage({ type: "", texte: "" });
     setEnEdition(true);
@@ -66,9 +104,13 @@ export default function ClientDetail({ clientId, editionInitiale = false, onModi
     const nouvellesErreurs = {
       nom: validerTexte(saisie.nom, "Le nom"),
       prenom: validerTexte(saisie.prenom, "Le prénom"),
+      email: validerEmailOptionnel(saisie.email),
+      telephone: validerTelephoneOptionnel(saisie.telephone),
+      adresse: validerAdresseOptionnelle(saisie.adresse),
+      date_naissance: validerDateNaissanceOptionnelle(saisie.date_naissance),
     };
     setErreurs(nouvellesErreurs);
-    if (nouvellesErreurs.nom || nouvellesErreurs.prenom) return;
+    if (Object.values(nouvellesErreurs).some(Boolean)) return;
 
     const changements = changementsDepuis(client, saisie);
     if (Object.keys(changements).length === 0) {
@@ -90,6 +132,18 @@ export default function ClientDetail({ clientId, editionInitiale = false, onModi
     }
   }
 
+  async function telechargerPdf() {
+    setExportPdf(true);
+    setMessage({ type: "", texte: "" });
+    try {
+      await telechargerFicheClientPdf(client.id);
+    } catch (erreur) {
+      setMessage({ type: "erreur", texte: erreur.message });
+    } finally {
+      setExportPdf(false);
+    }
+  }
+
   if (chargement) return <p className="muted">Chargement de la fiche…</p>;
   if (erreurChargement) return <Message type="erreur" texte={erreurChargement} />;
 
@@ -104,17 +158,28 @@ export default function ClientDetail({ clientId, editionInitiale = false, onModi
           <span className="mono muted">Client n° {client.id}</span>
         </div>
         {!enEdition && (
-          <Bouton variant="outline" size="sm" onClick={commencerEdition}>
-            <IconeModifier size={14} />
-            Modifier
-          </Bouton>
+          <div className="flex flex-wrap gap-2">
+            <BoutonChargement
+              variant="outline"
+              size="sm"
+              loading={exportPdf}
+              onClick={telechargerPdf}
+            >
+              {!exportPdf && <IconeTelecharger size={14} />}
+              {exportPdf ? "PDF…" : "Fiche PDF"}
+            </BoutonChargement>
+            <Bouton variant="outline" size="sm" onClick={commencerEdition}>
+              <IconeModifier size={14} />
+              Modifier
+            </Bouton>
+          </div>
         )}
       </div>
 
       <Message type={message.type} texte={message.texte} />
 
       {enEdition ? (
-        <form onSubmit={enregistrer} noValidate>
+        <form onSubmit={enregistrer} noValidate className="space-y-4">
           <div className="form-row">
             <Champ
               id="edition-nom"
@@ -131,6 +196,48 @@ export default function ClientDetail({ clientId, editionInitiale = false, onModi
               valeur={saisie.prenom}
               onChange={(e) => modifierSaisie("prenom", e.target.value)}
               erreur={erreurs.prenom}
+            />
+          </div>
+          <div className="form-row">
+            <Champ
+              id="edition-email"
+              libelle="E-mail (facultatif)"
+              type="email"
+              maxLength={LONGUEUR_MAX_EMAIL}
+              placeholder="Ex. amine@exemple.dz"
+              valeur={saisie.email}
+              onChange={(e) => modifierSaisie("email", e.target.value)}
+              erreur={erreurs.email}
+            />
+            <Champ
+              id="edition-telephone"
+              libelle="Téléphone (facultatif)"
+              type="tel"
+              maxLength={LONGUEUR_MAX_TELEPHONE}
+              placeholder="Ex. 0550 12 34 56"
+              valeur={saisie.telephone}
+              onChange={(e) => modifierSaisie("telephone", e.target.value)}
+              erreur={erreurs.telephone}
+            />
+          </div>
+          <div className="form-row">
+            <Champ
+              id="edition-adresse"
+              libelle="Adresse (facultatif)"
+              maxLength={LONGUEUR_MAX_ADRESSE}
+              placeholder="Ex. 12 Rue Didouche Mourad, Alger"
+              valeur={saisie.adresse}
+              onChange={(e) => modifierSaisie("adresse", e.target.value)}
+              erreur={erreurs.adresse}
+            />
+            <Champ
+              id="edition-date-naissance"
+              libelle="Date de naissance (facultatif)"
+              type="date"
+              max={aujourdHuiAlgerIso()}
+              valeur={saisie.date_naissance}
+              onChange={(e) => modifierSaisie("date_naissance", e.target.value)}
+              erreur={erreurs.date_naissance}
             />
           </div>
           <div className="dialog-actions">
@@ -152,6 +259,30 @@ export default function ClientDetail({ clientId, editionInitiale = false, onModi
             <dt>Prénom</dt>
             <dd>{client.prenom}</dd>
           </div>
+          {client.date_naissance && (
+            <div>
+              <dt>Date de naissance</dt>
+              <dd>{formaterDateNaissance(client.date_naissance)}</dd>
+            </div>
+          )}
+          {client.email && (
+            <div>
+              <dt>E-mail</dt>
+              <dd>{client.email}</dd>
+            </div>
+          )}
+          {client.telephone && (
+            <div>
+              <dt>Téléphone</dt>
+              <dd>{client.telephone}</dd>
+            </div>
+          )}
+          {client.adresse && (
+            <div>
+              <dt>Adresse</dt>
+              <dd>{client.adresse}</dd>
+            </div>
+          )}
         </dl>
       )}
 

@@ -72,3 +72,37 @@ const FORMAT_DATE_HEURE = new Intl.DateTimeFormat("fr-FR", {
 export function formaterDateHeure(dateIso) {
   return FORMAT_DATE_HEURE.format(new Date(dateIso));
 }
+
+export function aujourdHuiAlgerIso(instant = new Date()) {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Africa/Algiers",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(instant);
+}
+
+function soustraireMois(annee, mois, jour, deltaMois) {
+  const totalMois = annee * 12 + (mois - 1) - deltaMois;
+  const cibleAnnee = Math.floor(totalMois / 12);
+  const cibleMois = (totalMois % 12) + 1;
+  const dernierJour = new Date(Date.UTC(cibleAnnee, cibleMois, 0)).getUTCDate();
+  const cibleJour = Math.min(jour, dernierJour);
+  return `${cibleAnnee}-${String(cibleMois).padStart(2, "0")}-${String(cibleJour).padStart(2, "0")}`;
+}
+
+export function bornesSixDerniersMois(referenceIso = aujourdHuiAlgerIso()) {
+  const [annee, mois, jour] = referenceIso.split("-").map(Number);
+  return {
+    debut: soustraireMois(annee, mois, jour, 6),
+    fin: referenceIso,
+  };
+}
+
+export function bornesCetteAnnee(referenceIso = aujourdHuiAlgerIso()) {
+  const [annee] = referenceIso.split("-");
+  return {
+    debut: `${annee}-01-01`,
+    fin: referenceIso,
+  };
+}

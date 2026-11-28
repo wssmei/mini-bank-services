@@ -1,13 +1,70 @@
+import { estDateIsoValide, normaliserDateIso } from "./periodes.js";
+
 // Fonctions pures : elles ne lisent ni n'écrivent rien en dehors de leurs arguments.
 
 // Mêmes règles que le backend (TexteNom : 1 à 100 caractères après suppression des espaces).
 export const LONGUEUR_MAX_TEXTE = 100;
+export const LONGUEUR_MAX_EMAIL = 255;
+export const LONGUEUR_MAX_TELEPHONE = 30;
+export const LONGUEUR_MAX_ADRESSE = 255;
+
+const MOTIF_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MOTIF_TELEPHONE = /^[+\d][\d\s().-]{5,29}$/;
 
 export function validerTexte(valeur, libelle) {
   const texte = valeur.trim();
   if (texte === "") return `${libelle} est obligatoire.`;
   if (texte.length > LONGUEUR_MAX_TEXTE) {
     return `${libelle} ne doit pas dépasser ${LONGUEUR_MAX_TEXTE} caractères.`;
+  }
+  return "";
+}
+
+export function aujourdHuiAlgerIso() {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Africa/Algiers",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
+
+export function validerEmailOptionnel(valeur) {
+  const email = String(valeur ?? "").trim();
+  if (email === "") return "";
+  if (email.length > LONGUEUR_MAX_EMAIL || !MOTIF_EMAIL.test(email)) {
+    return "Adresse e-mail invalide.";
+  }
+  return "";
+}
+
+export function validerTelephoneOptionnel(valeur) {
+  const tel = String(valeur ?? "").trim();
+  if (tel === "") return "";
+  const nbChiffres = (tel.match(/\d/g) ?? []).length;
+  if (tel.length > LONGUEUR_MAX_TELEPHONE || !MOTIF_TELEPHONE.test(tel) || nbChiffres < 6) {
+    return "Numéro de téléphone invalide (au moins 6 chiffres).";
+  }
+  return "";
+}
+
+export function validerAdresseOptionnelle(valeur) {
+  const adresse = String(valeur ?? "").trim();
+  if (adresse === "") return "";
+  if (adresse.length > LONGUEUR_MAX_ADRESSE) {
+    return `L'adresse ne doit pas dépasser ${LONGUEUR_MAX_ADRESSE} caractères.`;
+  }
+  return "";
+}
+
+export function validerDateNaissanceOptionnelle(valeur) {
+  const dateIso = normaliserDateIso(valeur);
+  if (dateIso === "") return "";
+  if (!estDateIsoValide(dateIso)) {
+    return "Date de naissance invalide (format attendu : AAAA-MM-JJ).";
+  }
+  if (dateIso > aujourdHuiAlgerIso()) {
+    return "La date de naissance ne peut pas être dans le futur.";
   }
   return "";
 }
@@ -19,6 +76,18 @@ export function changementsDepuis(original, saisi) {
     if (nouvelle !== original[champ]) {
       changements[champ] = nouvelle;
     }
+  }
+  for (const champ of ["email", "telephone", "adresse"]) {
+    const nouvelle = String(saisi[champ] ?? "").trim();
+    const ancienne = String(original[champ] ?? "").trim();
+    if (nouvelle !== ancienne) {
+      changements[champ] = nouvelle === "" ? null : nouvelle;
+    }
+  }
+  const nouvelleDate = normaliserDateIso(saisi.date_naissance);
+  const ancienneDate = normaliserDateIso(original.date_naissance);
+  if (nouvelleDate !== ancienneDate) {
+    changements.date_naissance = nouvelleDate === "" ? null : nouvelleDate;
   }
   return changements;
 }
