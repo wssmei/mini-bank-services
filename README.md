@@ -6,13 +6,40 @@ Application de gestion des services bancaires (*MiniBankServices*) illustrant l'
 
 ## Fonctionnalités principales
 
-- **Gestion des clients** : création, recherche, consultation et modification partielle de fiches clients (`nom`, `prenom`, et coordonnées facultatives `email`, `telephone`, `adresse`, `date_naissance` validée sans date future).
-- **Gestion des comptes** : ouverture de comptes **Courant** (`COURANT`, découvert autorisé de `5 000,00 DA`) et **Épargne** (`EPARGNE`, plafond de retrait de `100 000,00 DA`), génération automatique de numéro (`CRT-...`, `EPG-...`) ou saisie personnalisée.
-- **Opérations bancaires atomiques** : dépôts, retraits et virements entre deux comptes avec modale de confirmation explicite (type, compte, montant, solde actuel et solde attendu), verrouillage pessimiste (`SELECT ... FOR UPDATE`), calcul exact en `Decimal` (`Numeric(14, 2)`) et journalisation complète des transactions.
-- **Historique & Statistiques** : consultation filtrée par type et période (`Africa/Algiers`, `UTC+1`), statistiques globales d'activité sur la période et statistiques par compte.
-- **Rapports et exports PDF (ReportLab)** :
-  - **Fiche Client (JSON & PDF)** : nom complet, coordonnées facultatives affichées uniquement lorsqu'elles sont renseignées (sans identifiant interne de base dans le document PDF), liste des comptes et solde total cumulé.
-  - **Relevé de compte (JSON & PDF)** : période obligatoire (`date_debut`, `date_fin`) avec saisie manuelle ou raccourcis (`6 derniers mois`, `Cette année` en heure d'Algérie), solde d'ouverture calculé sur les opérations antérieures, totaux distincts (dépôts, virements reçus, retraits, virements émis, crédits/débits), détail chronologique par `(date_operation, id)` avec solde progressif recalculé et solde de clôture réconcilié (`solde_cloture = solde_ouverture + total_credits - total_debits`).
+### 1. Gestion des clients
+
+- **Actions** : création, recherche, consultation et modification partielle de fiches clients.
+- **Champs obligatoires** : `nom` et `prenom`.
+- **Coordonnées facultatives** : `email`, `telephone`, `adresse` et `date_naissance` (validée sans date future).
+
+### 2. Gestion des comptes
+
+- **Compte Courant (`COURANT`)** : découvert autorisé jusqu'à **5 000,00 DA**.
+- **Compte Épargne (`EPARGNE`)** : sans découvert, plafond de retrait de **100 000,00 DA**.
+- **Numérotation** : génération automatique (`CRT-...`, `EPG-...`) ou saisie personnalisée.
+
+### 3. Opérations bancaires
+
+- **Opérations atomiques** : dépôts, retraits et virements entre deux comptes.
+- **Confirmation explicite** : modale récapitulative (type, compte, montant, solde actuel et solde attendu) avant exécution.
+- **Fiabilité et traçabilité** : calculs exacts en `Decimal` (`Numeric(14, 2)`), verrouillage pessimiste (`SELECT ... FOR UPDATE`) et journalisation complète des transactions.
+
+### 4. Consultation & Statistiques
+
+- **Historique** : consultation filtrée par type d'opération et période (`Africa/Algiers`, `UTC+1`).
+- **Statistiques** : totaux d'activité globale sur la période et indicateurs détaillés par compte.
+
+### 5. Rapports & Exports PDF
+
+Exports disponibles au format **JSON** et **PDF** (**ReportLab**) :
+
+- **Fiche Client** :
+  - Nom complet et coordonnées facultatives affichées uniquement si renseignées (sans identifiant interne de base dans le PDF).
+  - Liste des comptes associés et solde total cumulé.
+- **Relevé de compte** :
+  - Période obligatoire (`date_debut`, `date_fin`) par saisie manuelle ou raccourcis (`6 derniers mois`, `Cette année` en heure d'Algérie).
+  - Solde d'ouverture calculé sur les opérations antérieures et totaux distincts (dépôts, virements reçus, retraits, virements émis, crédits/débits).
+  - Détail chronologique par `(date_operation, id)` avec solde progressif recalculé et solde de clôture réconcilié (`solde_cloture = solde_ouverture + total_credits - total_debits`).
 
 ---
 
